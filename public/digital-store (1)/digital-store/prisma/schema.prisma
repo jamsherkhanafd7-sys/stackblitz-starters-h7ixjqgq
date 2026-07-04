@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// A book (PDF/e-book) or a picture (digital download) listed for sale
+model Product {
+  id          String   @id @default(uuid())
+  type        String   // "book" | "picture"
+  title       String
+  description String
+  priceRs     Int      // price in PKR, whole rupees
+  coverImage  String   // path to thumbnail/cover shown in the catalog
+  previewFile String?  // path to sample pages PDF or watermarked/low-res image
+  fullFile    String   // path to the real, full-quality file (kept private, never linked publicly)
+  createdAt   DateTime @default(now())
+  orders      Order[]
+}
+
+// A manual EasyPaisa purchase submitted by a visitor
+model Order {
+  id            String   @id @default(uuid())
+  product       Product  @relation(fields: [productId], references: [id])
+  productId     String
+  buyerName     String
+  buyerContact  String   // phone or email so the admin can reach the buyer if needed
+  txnId         String   // EasyPaisa transaction ID pasted by the buyer
+  status        String   @default("pending") // "pending" | "approved" | "rejected"
+  downloadToken String   @unique @default(uuid()) // becomes usable once approved
+  createdAt     DateTime @default(now())
+  approvedAt    DateTime?
+}
+
+// Single-row table holding site-wide settings (the EasyPaisa number)
+model Settings {
+  id                 Int    @id @default(1)
+  easypaisaNumber    String @default("03XX-XXXXXXX")
+  easypaisaAccountName String @default("Your Name")
+}
